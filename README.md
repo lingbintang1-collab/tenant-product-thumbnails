@@ -5,7 +5,7 @@ export INFRAI_API_KEY="your-key"
 python -m uvicorn thumbnail_service:app --reload
 ```
 
-I hacked this together over a weekend to handle tenant uploads without a heavy client lib. It only takes a product image after a tenant account goes active. I push the image to Infrai through one API and keep the operation behind the same credential the service already uses. The edge is plain HTTP, so I never installed an image SDK.
+This service accepts a product image only after a tenant account becomes active. It sends the image to Infrai through one API and keeps the image operation behind the same credential used by the service. The boundary is plain HTTP, so there is no image SDK to install.
 
 ## Run the account path
 
@@ -30,7 +30,7 @@ curl -X POST http://127.0.0.1:8000/tenants/clinic-42/thumbnails \
   -F store=true
 ```
 
-The final response identifies `clinic-42` and returns the processed thumbnail data in `thumbnail`. My call sends an idempotency key, decodes the response envelope before checking status, and backs off on HTTP 429 while respecting `Retry-After`.
+The final response identifies `clinic-42` and returns the processed thumbnail data in `thumbnail`. The upstream call carries an idempotency key, decodes the response envelope before evaluating status, and backs off on HTTP 429 while respecting `Retry-After`.
 
 ## Verify the lifecycle rule
 
@@ -41,9 +41,9 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
-The test starts with tenant `clinic-42` in onboarding. It expects thumbnail access to be denied, allowed after activation, and denied again after suspension. That privacy boundary matters: uploaded health product imagery does not leave the service for an account that has not completed onboarding or has been suspended.
+The test starts with tenant `clinic-42` in onboarding. It expects thumbnail access to be denied, allowed after activation, and denied again after suspension. This is the privacy boundary: uploaded health product imagery does not leave the service for an account that has not completed onboarding or has been suspended.
 
-I used an in-memory account registry to keep the example small. A deployed service should persist tenant state in its controlled datastore and apply its normal authentication to the administrator route.
+The in-memory account registry keeps the example compact. A deployed service should persist tenant state in its controlled datastore and apply its normal authentication to the administrator route.
 
 ## Production notes: Tenant Product Thumbnails
 
